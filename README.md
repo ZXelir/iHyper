@@ -26,6 +26,18 @@ emulation and no hypervisor: a small program, `ikernel`, stands in for Apple's X
 > **Work in progress.** Expect rough edges and missing features. iDroid contains no Apple
 > software: the app downloads the firmware directly from Apple's servers onto your device.
 
+## iHyper — Dynamic Island
+
+<p align="center">
+  <img src="assets/ihyper-dynamic-island.png" alt="iHyper Dynamic Island — Idle, Two activities, Three activities on Android" width="820">
+</p>
+
+<p align="center">
+  <strong>Idle:</strong> Dynamic Island thu gọn ·
+  <strong>Two activities:</strong> Hai tác vụ đồng thời ·
+  <strong>Three activities:</strong> Ba tác vụ đồng thời ngay trên Android
+</p>
+
 ## Demo
 
 <p align="center">
