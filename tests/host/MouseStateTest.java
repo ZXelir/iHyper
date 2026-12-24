@@ -22,6 +22,21 @@ public final class MouseStateTest implements MouseState.Output {
         if (!condition) throw new AssertionError(message);
     }
 
+    static MouseState.Device pen(int id) {
+        return MouseState.Device.pen(id, 1, 2, "pen descriptor", "S Pen");
+    }
+
+    /** An iPhone's pen joins as a mouse of its own: iOS draws a pointer only for a connected one. */
+    void penSlot() {
+        check(devices[0] != null && devices[0].id == 10, "the mouse keeps the first slot");
+        check(devices[1] != null && devices[1].id == 50, "the pen takes a slot of its own");
+        check(mouse.shouldCapture(), "the mouse still captures beside the pen");
+        mouse.devicesChanged(Arrays.asList(device(10), pen(50)));
+        expect();
+        mouse.devicesChanged(Collections.singletonList(device(10)));
+        expect("1 detach");
+    }
+
     static MouseState.Device device(int id) {
         // Two composite receivers can have identical names, VID/PID and even descriptors.
         return new MouseState.Device(id, 123, 456, "shared descriptor", "Wireless Keyboard",
@@ -65,6 +80,12 @@ public final class MouseStateTest implements MouseState.Output {
         check(!MouseState.mouseSource(InputDevice.SOURCE_TOUCHSCREEN), "shared pointer class is not a mouse");
         check(MouseState.mouseSource(other | InputDevice.SOURCE_MOUSE), "uncaptured composite");
         check(MouseState.mouseSource(other | InputDevice.SOURCE_MOUSE_RELATIVE), "captured composite");
+        int pen = InputDevice.SOURCE_KEYBOARD | InputDevice.SOURCE_MOUSE | InputDevice.SOURCE_STYLUS;
+        check(!MouseState.mouseSource(pen), "a pen tablet's mouse collection must not capture the stylus");
+        check(MouseState.mouseSource(InputDevice.SOURCE_KEYBOARD | InputDevice.SOURCE_MOUSE), "the same device without the stylus is a mouse");
+        check(MouseState.mouseTool(MotionEvent.TOOL_TYPE_MOUSE), "a mouse tool stays on the mouse path");
+        check(!MouseState.mouseTool(MotionEvent.TOOL_TYPE_STYLUS), "a stylus tool never rides the mouse path");
+        check(!MouseState.mouseTool(MotionEvent.TOOL_TYPE_ERASER), "an eraser tool never rides the mouse path");
         check(MouseState.button(InputDevice.SOURCE_KEYBOARD, KeyEvent.KEYCODE_BACK, 158) == 0,
                 "a composite's keyboard Back must stay on the keyboard");
         check(MouseState.button(InputDevice.SOURCE_MOUSE, KeyEvent.KEYCODE_BACK, 0) == MotionEvent.BUTTON_BACK,
@@ -253,6 +274,10 @@ public final class MouseStateTest implements MouseState.Output {
         check(boot.shouldCapture() && !boot.active(), "capture before panel handshake, without input");
         boot.devicesChanged(Collections.emptyList());
         check(!boot.shouldCapture(), "last device removed");
+        boot.devicesChanged(Collections.singletonList(pen(50)));
+        check(!boot.shouldCapture(), "a pen as a mouse takes no capture: its events are the view's");
+        boot.devicesChanged(Collections.emptyList());
+        new MouseStateTest(device(10), pen(50)).penSlot();
         new MouseStateTest(keyboard(12)).composite();
         new MouseStateTest(device(10), device(11)).hotplug();
         new MouseStateTest(device(10)).relative();
